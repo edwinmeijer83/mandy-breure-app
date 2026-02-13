@@ -1,0 +1,50 @@
+name: mandy_breure_app
+description: A dietitian recipe app for healthy cooking without processed foods
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Supabase
+  supabase_flutter: ^2.0.0
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  
+  # UI Components
+  cached_network_image: ^3.3.0
+  flutter_svg: ^2.0.9
+  google_fonts: ^6.1.0
+  shimmer: ^3.0.0
+  
+  # Utilities
+  url_launcher: ^6.2.2
+  share_plus: ^7.2.1
+  flutter_html: ^3.0.0-beta.2
+  intl: ^0.18.1
+  uuid: ^4.2.2
+  
+  # Icons
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+  
+  fonts:
+    - family: CustomIcons
+      fonts:
+        - asset: assets/fonts/custom_icons.ttf
