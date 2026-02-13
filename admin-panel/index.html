@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandy Breure Admin Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f6f6f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #6B9080;
+            margin-bottom: 32px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            color: #2D3748;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #6B9080;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2D3748;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button {
+            background: #6B9080;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #5a7a6b;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #E2E8F0;
+            color: #2D3748;
+        }
+
+        .btn-secondary:hover {
+            background: #CBD5E0;
+        }
+
+        .recipe-list {
+            list-style: none;
+        }
+
+        .recipe-item {
+            padding: 16px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .recipe-item h3 {
+            color: #2D3748;
+            margin-bottom: 4px;
+        }
+
+        .recipe-meta {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #C6F6D5;
+            color: #22543D;
+            border: 1px solid #9AE6B4;
+        }
+
+        .alert-error {
+            background: #FED7D7;
+            color: #742A2A;
+            border: 1px solid #FC8181;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #E2E8F0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #718096;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab.active {
+            color: #6B9080;
+            border-bottom-color: #6B9080;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .ingredient-list {
+            margin-bottom: 12px;
+        }
+
+        .ingredient-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .ingredient-item input {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <h1 style="text-align: center; margin-bottom: 32px;">Admin Login</h1>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="loginEmail" placeholder="admin@example.com">
+        </div>
+        <div class="form-group">
+            <label>Wachtwoord</label>
+            <input type="password" id="loginPassword" placeholder="••••••••">
+        </div>
+        <button onclick="login()" style="width: 100%;">Inloggen</button>
+        <div id="loginError" style="margin-top: 16px;"></div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="container" style="display: none;">
+        <h1>Mandy Breure Admin Panel</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('recipes')">Recepten</button>
+            <button class="tab" onclick="switchTab('articles')">Artikelen</button>
+            <button class="tab" onclick="switchTab('ingredients')">Ingrediënten</button>
+            <button class="tab" onclick="switchTab('allergens')">Allergenen</button>
+        </div>
+
+        <!-- Recipes Tab -->
+        <div id="recipesTab" class="tab-content active">
+            <div class="section">
+                <h2>Recepten Beheren</h2>
+                <div id="recipeAlert"></div>
+                
+                <button onclick="showRecipeForm()">+ Nieuw Recept</button>
+                
+                <div id="recipeFormContainer" style="display: none; margin-top: 24px;">
+                    <form id="recipeForm" onsubmit="saveRecipe(event)">
+                        <div class="form-group">
+                            <label>Titel *</label>
+                            <input type="text" id="recipeTitle" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Type *</label>
+                            <select id="recipeType" required>
+                                <option value="">Selecteer...</option>
+                                <option value="breakfast">Ontbijt</option>
+                                <option value="lunch">Lunch</option>
+                                <option value="dinner">Diner</option>
+                                <option value="snack">Snack</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Bereidingstijd (minuten) *</label>
+                            <input type="number" id="recipePrepTime" min="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Complexiteit (1-3 sterren) *</label>
+                            <select id="recipeComplexity" required>
+                                <option value="1">⭐ Makkelijk</option>
+                                <option value="2">⭐⭐ Gemiddeld</option>
+                                <option value="3">⭐⭐⭐ Moeilijk</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Calorieën per portie *</label>
+                            <input type="number" id="recipeCalories" min="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Aantal porties (basis) *</label>
+                            <input type="number" id="recipeServings" min="1" value="4" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Introductie tekst</label>
+                            <textarea id="recipeIntro" placeholder="Korte beschrijving van het recept..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Ingrediënten (één per regel: hoeveelheid eenheid naam)</label>
+                            <textarea id="recipeIngredients" placeholder="200 g Quinoa&#10;2 stuks Avocado&#10;1 el Olijfolie"></textarea>
+                            <small style="color: #718096;">Formaat: hoeveelheid eenheid naam (bijv. "200 g Quinoa")</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Bereidingsstappen (één per regel)</label>
+                            <textarea id="recipeSteps" placeholder="Verwarm de oven voor op 180°C&#10;Snijd de groenten in stukken&#10;Meng alles en bak 20 minuten"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Status *</label>
+                            <select id="recipeStatus" required>
+                                <option value="draft">Concept</option>
+                                <option value="published">Gepubliceerd</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; gap: 12px;">
+                            <button type="submit">Opslaan</button>
+                            <button type="button" class="btn-secondary" onclick="hideRecipeForm()">Annuleer</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="recipesList" style="margin-top: 24px;">
+                    <h3>Bestaande Recepten</h3>
+                    <ul class="recipe-list" id="recipesListContainer"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Articles Tab -->
+        <div id="articlesTab" class="tab-content">
+            <div class="section">
+                <h2>Artikelen Beheren</h2>
+                <p style="color: #718096; margin-bottom: 16px;">Artikel beheer (coming soon)</p>
+            </div>
+        </div>
+
+        <!-- Ingredients Tab -->
+        <div id="ingredientsTab" class="tab-content">
+            <div class="section">
+                <h2>Ingrediënten Beheren</h2>
+                <p style="color: #718096; margin-bottom: 16px;">Ingrediënten beheer (coming soon)</p>
+            </div>
+        </div>
+
+        <!-- Allergens Tab -->
+        <div id="allergensTab" class="tab-content">
+            <div class="section">
+                <h2>Allergenen Beheren</h2>
+                <p style="color: #718096; margin-bottom: 16px;">Allergenen beheer (coming soon)</p>
+            </div>
+        </div>
+
+        <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E2E8F0; text-align: center;">
+            <button class="btn-secondary" onclick="logout()">Uitloggen</button>
+        </div>
+    </div>
+
+    <script>
+        // ⚠️ REPLACE WITH YOUR SUPABASE CREDENTIALS ⚠️
+        const SUPABASE_URL = 'https://YOUR-PROJECT-ID.supabase.co';
+        const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY-HERE';
+
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentUser = null;
+
+        // Check if user is already logged in
+        supabaseClient.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                currentUser = session.user;
+                showAdminPanel();
+                loadRecipes();
+            }
+        });
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email,
+                password,
+            });
+
+            if (error) {
+                document.getElementById('loginError').innerHTML = 
+                    `<div class="alert alert-error">Login mislukt: ${error.message}</div>`;
+            } else {
+                currentUser = data.user;
+                showAdminPanel();
+                loadRecipes();
+            }
+        }
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            location.reload();
+        }
+
+        function showAdminPanel() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showRecipeForm() {
+            document.getElementById('recipeFormContainer').style.display = 'block';
+            document.getElementById('recipeForm').reset();
+        }
+
+        function hideRecipeForm() {
+            document.getElementById('recipeFormContainer').style.display = 'none';
+        }
+
+        async function saveRecipe(event) {
+            event.preventDefault();
+
+            const title = document.getElementById('recipeTitle').value;
+            const slug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+
+            // Insert recipe
+            const { data: recipe, error } = await supabaseClient
+                .from('recipes')
+                .insert({
+                    title,
+                    slug,
+                    recipe_type: document.getElementById('recipeType').value,
+                    prep_time_minutes: parseInt(document.getElementById('recipePrepTime').value),
+                    complexity: parseInt(document.getElementById('recipeComplexity').value),
+                    calories_per_serving: parseInt(document.getElementById('recipeCalories').value),
+                    base_servings: parseInt(document.getElementById('recipeServings').value),
+                    intro_text: document.getElementById('recipeIntro').value || null,
+                    status: document.getElementById('recipeStatus').value,
+                    published_at: document.getElementById('recipeStatus').value === 'published' ? new Date().toISOString() : null,
+                })
+                .select()
+                .single();
+
+            if (error) {
+                alert('Fout bij opslaan recept: ' + error.message);
+                return;
+            }
+
+            // TODO: Save ingredients and steps
+            // This requires parsing the textarea inputs and matching with ingredient IDs
+
+            document.getElementById('recipeAlert').innerHTML = 
+                '<div class="alert alert-success">Recept succesvol opgeslagen!</div>';
+            
+            hideRecipeForm();
+            loadRecipes();
+        }
+
+        async function loadRecipes() {
+            const { data: recipes, error } = await supabaseClient
+                .from('recipes')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Error loading recipes:', error);
+                return;
+            }
+
+            const container = document.getElementById('recipesListContainer');
+            container.innerHTML = '';
+
+            recipes.forEach(recipe => {
+                const li = document.createElement('li');
+                li.className = 'recipe-item';
+                li.innerHTML = `
+                    <div>
+                        <h3>${recipe.title}</h3>
+                        <div class="recipe-meta">
+                            ${recipe.recipe_type} • ${recipe.prep_time_minutes} min • 
+                            ${recipe.complexity} ⭐ • ${recipe.calories_per_serving} kcal
+                            • ${recipe.status === 'published' ? '✅ Gepubliceerd' : '📝 Concept'}
+                        </div>
+                    </div>
+                    <div>
+                        <button class="btn-secondary" onclick="deleteRecipe('${recipe.id}')">Verwijder</button>
+                    </div>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        async function deleteRecipe(id) {
+            if (!confirm('Weet je zeker dat je dit recept wilt verwijderen?')) return;
+
+            const { error } = await supabaseClient
+                .from('recipes')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                alert('Fout bij verwijderen: ' + error.message);
+            } else {
+                loadRecipes();
+            }
+        }
+    </script>
+</body>
+</html>
